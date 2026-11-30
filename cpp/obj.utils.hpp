@@ -5,6 +5,17 @@
 #include <mutex>
 #include <utility>
 
+// ============================================================================
+// ||                            Object Utilities                            ||
+// ||                                                                        ||
+// || Definition:                                                            ||
+// ||   This file defines several object utilities. See the definitions or   ||
+// ||   the demo link below.                                                 ||
+// ||                                                                        ||
+// || Demo @ compiler explorer:                                              ||
+// ||   https://godbolt.org/z/194abnY6s                                      ||
+// ============================================================================
+
 namespace utils
 {
     namespace obj
