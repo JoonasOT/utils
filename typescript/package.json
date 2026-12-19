@@ -1,0 +1,19 @@
+{
+  "name": "utils",
+  "version": "0.0.0",
+  "description": "",
+  "homepage": "https://github.com/JoonasOT/utils#readme",
+  "bugs": {
+    "url": "https://github.com/JoonasOT/utils/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/JoonasOT/utils.git"
+  },
+  "license": "ISC",
+  "author": "",
+  "type": "module",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  }
+}
