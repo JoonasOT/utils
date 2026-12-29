@@ -35,3 +35,7 @@ export const toBijection = <MAP extends Record<PropertyKey, PropertyKey>>(
     ...base,
     ...Object.fromEntries(Object.entries(base).map(([x, y]) => [y, x])),
   }) as unknown as Prettify<MAP & Flip<MAP>>;
+
+declare const tmp: unknown;
+const _____typeof = typeof tmp;
+export type TypeofTypes = typeof _____typeof;

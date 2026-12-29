@@ -1,25 +1,18 @@
-import type { NonEmptyArrayOf } from "./bool.utils.js";
+import type { NonEmptyArrayOf } from "../../array.utils.js";
+import { generator, Window } from "../generator.utils.js";
 
-function* iota(max?: number) {
-  let i = 0;
-  while (max === undefined || i < max) {
-    yield i++;
-  }
-}
-
-export const iter = {
-  iota,
-};
-
-export class IterTools<T> {
-  static for<T>(iterable: Iterable<T>) {
-    return new IterTools(iterable);
-  }
-
-  private constructor(private readonly iter: Iterable<T>) {}
+export class BaseIterTools<T> {
+  constructor(protected readonly iter: Iterable<T>) {}
 
   private forward<O>(lazyForwarder: (iter: Iterable<T>) => Generator<O>) {
-    return new IterTools(lazyForwarder(this.iter));
+    return new BaseIterTools(lazyForwarder(this.iter));
+  }
+
+  prepend(iterable: Iterable<T>) {
+    this.forward(function* (iter) {
+      yield* iterable;
+      yield* iter;
+    });
   }
 
   concat(...iterables: NonEmptyArrayOf<Iterable<T>>) {
@@ -32,9 +25,9 @@ export class IterTools<T> {
   }
 
   repeat(times?: number) {
-    return this.forward(function* (iter) {
-      for (const _ of iota(times)) {
-        yield* iter;
+    return this.forward(function* (iterable) {
+      for (const _ of generator.iota(times)) {
+        yield* iterable;
       }
     });
   }
@@ -53,7 +46,7 @@ export class IterTools<T> {
   }
 
   enumerate() {
-    return IterTools.for(iota()).zip(this.iter);
+    return new BaseIterTools(generator.iota()).zip(this.iter);
   }
 
   indecies() {
@@ -80,8 +73,41 @@ export class IterTools<T> {
     });
   }
 
-  filter<P extends T>(predicate: (val: T) => val is P): IterTools<P>;
-  filter(predicate: (val: T) => boolean): IterTools<T>;
+  readonly window = <const S extends number = number>(size: S) => {
+    if (size < 1) {
+      throw TypeError(`Invalid window size "${size}". Minimum is 1`);
+    }
+
+    return {
+      sliding: () =>
+        this.forward(function* (iterable) {
+          const window = new Window<T>(size);
+          for (const val of iterable) {
+            window.push(val);
+            yield window.sliding();
+          }
+          while (true) {
+            window.pop();
+            const view = window.sliding();
+            if (view.length < 1) break;
+            yield view;
+          }
+        }),
+
+      fixedSize: () =>
+        this.forward(function* (iterable) {
+          const window = new Window<T, S>(size);
+          for (const val of iterable) {
+            window.push(val);
+            const view = window.fixedSize();
+            if (view !== undefined) yield view;
+          }
+        }),
+    };
+  };
+
+  filter<P extends T>(predicate: (val: T) => val is P): BaseIterTools<P>;
+  filter(predicate: (val: T) => boolean): BaseIterTools<T>;
   filter(predicate: (val: T) => boolean) {
     return this.forward(function* (iter) {
       for (const val of iter) {
@@ -89,6 +115,17 @@ export class IterTools<T> {
       }
     });
   }
+
+  truthy() {
+    return this.filter((val) => !!val);
+  }
+
+  readonly not = {
+    undefined: () => this.filter((val) => val !== undefined),
+    null: () => this.filter((val) => val !== null),
+    truthy: () => this.filter((val) => !val),
+    NaN: () => this.filter((val) => !Number.isNaN(val)),
+  };
 
   take(count: number) {
     return this.forward(function* (iter) {
@@ -100,8 +137,21 @@ export class IterTools<T> {
     });
   }
 
+  skip(count: number) {
+    return this.forward(function* (iterable) {
+      let left = Math.floor(count);
+      for (const val of iterable) {
+        if (left-- > 0) continue;
+        yield val;
+      }
+    });
+  }
+
   iterable() {
     return this.iter;
+  }
+  [Symbol.iterator]() {
+    return this.iterable()[Symbol.iterator]();
   }
 
   intoIterator() {
